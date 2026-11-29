@@ -13,52 +13,24 @@
             </div>
             <nav class="o_gloobal_sidebar_nav flex-grow-1 overflow-auto" aria-label="Navigation">
                 <ul class="list-unstyled m-0 py-2">
-                    <t t-foreach="this.apps" t-as="app" t-key="app.id">
-                        <t t-set="isCurrent" t-value="this.currentApp and app.id === this.currentApp.id"/>
-                        <li class="o_gloobal_sidebar_app" t-att-class="{ o_current: isCurrent }">
-                            <Dropdown t-if="this.isCollapsed"
-                                      position="'right-start'"
-                                      menuClass="'o_gloobal_sidebar_menu'"
-                                      state="this.railState(app)"
-                                      manual="true">
-                                <a class="o_gloobal_sidebar_link o_gloobal_sidebar_app_link"
-                                   t-att-class="{ active: isCurrent }"
-                                   t-att-title="app.name"
-                                   t-att-aria-label="app.name"
-                                   t-att-href="this.getMenuItemHref(app)"
-                                   t-att-data-menu-xmlid="app.xmlid"
-                                   t-on-click="(ev) => this.onRailClick(ev, app)">
-                                    <t t-call="gloobal_backend_sidebar.AppIcon"/>
-                                </a>
-                                <t t-set-slot="content">
-                                    <DropdownItem
-                                        class="{ 'dropdown-item fw-bold': true }"
-                                        onSelected="() => this.selectMenu(app)"
-                                        t-out="app.name"
-                                        attrs="{ href: this.getMenuItemHref(app), 'data-menu-xmlid': app.xmlid }"/>
-                                    <t t-call="gloobal_backend_sidebar.DropdownMenus">
-                                        <t t-set="items" t-value="this.appSections(app)"/>
-                                        <t t-set="indent" t-value="16"/>
-                                    </t>
-                                </t>
-                            </Dropdown>
-                            <a t-else="" class="o_gloobal_sidebar_link o_gloobal_sidebar_app_link"
-                               t-att-class="{ active: isCurrent and !this.state.activeMenuId }"
-                               t-att-href="this.getMenuItemHref(app)"
-                               t-att-data-menu-xmlid="app.xmlid"
-                               t-att-aria-current="isCurrent ? 'true' : 'false'"
-                               t-on-click="(ev) => this.onMenuClick(ev, app)">
-                                <t t-call="gloobal_backend_sidebar.AppIcon"/>
-                                <span class="o_gloobal_sidebar_label text-truncate" t-out="app.name"/>
-                            </a>
-                            <ul t-if="isCurrent and !this.isCollapsed" class="o_gloobal_sidebar_sections list-unstyled m-0">
-                                <t t-call="gloobal_backend_sidebar.Menus">
-                                    <t t-set="items" t-value="this.appSections(app)"/>
-                                    <t t-set="level" t-value="1"/>
-                                </t>
-                            </ul>
-                        </li>
-                    </t>
+                    <li t-foreach="this.apps" t-as="app" t-key="app.id" class="o_gloobal_sidebar_app">
+                        <t t-set="icon" t-value="this.appIcon(app)"/>
+                        <a class="o_gloobal_sidebar_link o_gloobal_sidebar_app_link"
+                           t-att-class="{ active: this.isCurrent(app) }"
+                           t-att-title="this.isCollapsed ? app.name : undefined"
+                           t-att-aria-label="app.name"
+                           t-att-href="this.getMenuItemHref(app)"
+                           t-att-data-menu-xmlid="app.xmlid"
+                           t-att-aria-current="this.isCurrent(app) ? 'page' : 'false'"
+                           t-on-click="(ev) => this.onAppClick(ev, app)">
+                            <span class="o_gloobal_sidebar_icon flex-shrink-0">
+                                <img t-if="icon.image" t-att-src="icon.image" alt=""/>
+                                <i t-elif="icon.iconClass" t-att-class="icon.iconClass" t-att-style="'color:' + icon.iconColor" aria-hidden="true"/>
+                                <i t-else="" class="oi oi-apps" aria-hidden="true"/>
+                            </span>
+                            <span class="o_gloobal_sidebar_label text-truncate" t-out="app.name"/>
+                        </a>
+                    </li>
                 </ul>
             </nav>
             <div t-if="!this.ui.isSmall" class="o_gloobal_sidebar_footer flex-shrink-0">
@@ -74,69 +46,6 @@
         <div t-if="this.ui.isSmall and this.sidebar.mobileOpen"
              class="o_gloobal_sidebar_backdrop modal-backdrop show"
              t-on-click="() => this.close()"/>
-    </t>
-
-    <t t-name="gloobal_backend_sidebar.AppIcon">
-        <t t-set="icon" t-value="this.appIcon(app)"/>
-        <span class="o_gloobal_sidebar_icon flex-shrink-0">
-            <img t-if="icon.image" t-att-src="icon.image" alt=""/>
-            <i t-elif="icon.iconClass" t-att-class="icon.iconClass" t-att-style="'color:' + icon.iconColor" aria-hidden="true"/>
-            <i t-else="" class="oi oi-apps" aria-hidden="true"/>
-        </span>
-    </t>
-
-    <!-- Menus of the current app (expanded sidebar) -->
-    <t t-name="gloobal_backend_sidebar.Menus">
-        <t t-foreach="items" t-as="menu" t-key="menu.id">
-            <li t-if="menu.childrenTree.length" class="o_gloobal_sidebar_group">
-                <t t-set="groupOpen" t-value="this.isGroupOpen(menu)"/>
-                <button class="o_gloobal_sidebar_link o_gloobal_sidebar_group_toggle"
-                        t-att-class="{ o_has_active: !groupOpen and this.containsActive(menu) }"
-                        t-att-style="'--o-gloobal-level:' + level"
-                        t-att-aria-expanded="groupOpen ? 'true' : 'false'"
-                        t-att-data-menu-xmlid="menu.xmlid"
-                        t-on-click="() => this.toggleGroup(menu)">
-                    <span class="o_gloobal_sidebar_label text-truncate" t-out="menu.name"/>
-                    <i class="oi ms-auto o_gloobal_sidebar_chevron" t-att-class="groupOpen ? 'oi-chevron-down' : 'oi-chevron-right'" aria-hidden="true"/>
-                </button>
-                <ul t-if="groupOpen" class="list-unstyled m-0">
-                    <t t-call="gloobal_backend_sidebar.Menus">
-                        <t t-set="items" t-value="menu.childrenTree"/>
-                        <t t-set="level" t-value="level + 1"/>
-                    </t>
-                </ul>
-            </li>
-            <li t-else="">
-                <a class="o_gloobal_sidebar_link o_gloobal_sidebar_entry"
-                   t-att-class="{ active: menu.id === this.state.activeMenuId }"
-                   t-att-style="'--o-gloobal-level:' + level"
-                   t-att-href="this.getMenuItemHref(menu)"
-                   t-att-data-menu-xmlid="menu.xmlid"
-                   t-att-aria-current="menu.id === this.state.activeMenuId ? 'page' : 'false'"
-                   t-on-click="(ev) => this.onMenuClick(ev, menu)">
-                    <span class="o_gloobal_sidebar_label text-truncate" t-out="menu.name"/>
-                </a>
-            </li>
-        </t>
-    </t>
-
-    <!-- Menus of an app in the dropdown of the collapsed rail -->
-    <t t-name="gloobal_backend_sidebar.DropdownMenus">
-        <t t-foreach="items" t-as="item" t-key="item.id">
-            <DropdownItem
-                t-if="!item.childrenTree.length"
-                class="{ 'dropdown-item': true, active: item.id === this.state.activeMenuId }"
-                onSelected="() => this.selectMenu(item)"
-                t-out="item.name"
-                attrs="{ style: 'padding-left: ' + indent + 'px', href: this.getMenuItemHref(item), 'data-menu-xmlid': item.xmlid }"/>
-            <t t-else="">
-                <div class="dropdown-header" t-att-style="'padding-left: ' + indent + 'px'" t-out="item.name"/>
-                <t t-call="gloobal_backend_sidebar.DropdownMenus">
-                    <t t-set="items" t-value="item.childrenTree"/>
-                    <t t-set="indent" t-value="indent + 12"/>
-                </t>
-            </t>
-        </t>
     </t>
 
 </templates>
